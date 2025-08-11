@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Hydration Hero</title>
+<!-- PWA Meta Tags -->
+<meta name="theme-color" content="#0b1220" />
+<link rel="manifest" href="manifest.json">
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --cabinet:#0b1220; --panel:#0e1a2b; --screen:#0f2136;
+    --blue-light:#38a3ff; --blue-mid:#1c6fe2; --blue-dark:#053b78;
+    --aqua:#5be7ff; --yellow:#ffd12b; --orange:#f59e0b; --white:#f7fafc;
+    --txt:#e8f0ff; --muted:#88a6d0; --border:#0b4fa6; --border2:#0e2d66; --glass-outline:#bfe6ff;
+    --maxw:420px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:#0a0f1a;color:var(--txt);font-family:"Press Start 2P", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;display:flex;align-items:center;justify-content:center;padding:14px}
+  .stage{display:grid;grid-template-columns:1fr;gap:12px;width:100%;max-width:1100px}
+  .cabinet{width:100%;max-width:var(--maxw);background:var(--cabinet);padding:10px;border-radius:6px;box-shadow:0 16px 40px rgba(0,0,0,.5), inset 0 0 0 2px var(--border2), inset 0 0 0 4px #051a3a}
+  .frame{border:4px solid var(--blue-dark);border-radius:4px;padding:8px;background:var(--panel);box-shadow:inset 0 0 0 4px var(--border)}
+  .title{display:flex;align-items:center;gap:10px;justify-content:center;background:#050b18;border:4px solid var(--blue-dark);border-radius:4px;padding:10px;margin-bottom:8px;box-shadow:inset 0 0 0 4px var(--border)}
+  .drop{width:22px;height:28px;background:linear-gradient(180deg,#4cc9ff,#1b88ff);border:3px solid #062e6b;border-radius:14px 14px 14px 0;transform:rotate(45deg)}
+  .hhl{display:flex;flex-direction:column;align-items:center;line-height:1}
+  .hhl .hh{font-weight:900;font-size:26px;letter-spacing:2px;color:var(--white);text-shadow:2px 2px 0 #000, -2px 2px 0 #000, 2px -2px 0 #000, -2px -2px 0 #000}
+  .screen{border:4px solid var(--glass-outline);border-radius:4px;background:var(--screen);aspect-ratio:1/0.95;position:relative;overflow:hidden;margin:6px auto;max-width:calc(var(--maxw) - 56px)}
+  .water{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(180deg,#59c8ff 0%, #3b86d7 55%, #285199 100%);transition:height .8s cubic-bezier(.4,0,.2,1);box-shadow:inset 0 12px 0 rgba(255,255,255,.2)}
+  #fishCanvas{position:absolute;inset:0;image-rendering:pixelated;image-rendering:crisp-edges;z-index:2}
+  .level{position:absolute;right:8px;top:8px;background:#000;border:3px solid #133972;color:var(--white);font-weight:900;padding:2px 6px;border-radius:3px;z-index:4}
+  .wave{position:absolute;left:0;right:0;bottom:0;height:60px;opacity:.45;pointer-events:none;z-index:3}
+  .stageBar{margin:10px auto 6px;max-width:calc(var(--maxw) - 56px);background:#000;border:4px solid var(--blue-dark);box-shadow:inset 0 0 0 4px var(--border);border-radius:4px;padding:8px;text-align:center;font-weight:900;color:#78a7e9;letter-spacing:1px}
+  .controls{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:calc(var(--maxw) - 56px);margin:8px auto}
+  .pxbtn{cursor:pointer;background:#000;border:4px solid var(--blue-dark);box-shadow:inset 0 0 0 4px var(--border), 0 6px 0 #000; padding:10px 8px;color:var(--yellow);font-weight:900;text-align:center;border-radius:4px;transition: transform .1s ease}
+  .pxbtn:active{transform:translateY(1px)}
+  .meterWrap{max-width:calc(var(--maxw) - 56px);margin:8px auto;border:4px solid var(--blue-dark);box-shadow:inset 0 0 0 4px var(--border);background:#062449;border-radius:4px;padding:8px}
+  .meterLabel{display:flex;justify-content:center;gap:8px;font-weight:900;color:var(--white);margin-bottom:6px}
+  .meter{height:14px;border:3px solid #000;background:#091a30;box-shadow:inset 0 0 0 3px #0b2f6a;border-radius:2px;overflow:hidden}
+  .meter>div{height:100%;width:0;background:var(--orange)}
+  .setupRow{display:flex;justify-content:center;margin-top:10px}
+  #setupBtn{min-width:160px;background:#0b1220;border:4px solid var(--blue-dark);box-shadow:inset 0 0 0 4px var(--border);color:var(--aqua);font-weight:900;padding:10px;border-radius:4px;cursor:pointer}
+  .foot{margin-top:6px;color:var(--muted);font-size:12px;text-align:center}
+  .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);z-index:50}
+  .panel{width:min(520px,92vw);max-height:80vh;overflow:auto;background:#0b1220;border:4px solid var(--blue-dark);box-shadow:inset 0 0 0 4px var(--border);border-radius:6px;padding:12px}
+  .tabs{display:flex;gap:6px;margin-bottom:8px}
+  .tab{padding:8px 10px;border:4px solid var(--blue-dark);box-shadow:inset 0 0 0 4px var(--border);background:#061021;color:var(--aqua);font-weight:900;cursor:pointer}
+  .tab.active{background:#000;color:#ffd12b}
+  .panel .row{display:flex;gap:8px;align-items:center;margin:6px 0}
+  .panel input,.panel select{background:#061021;border:3px solid var(--blue-dark);box-shadow:inset 0 0 0 3px var(--border);color:var(--txt);padding:8px;border-radius:3px}
+  .toast{display:none;position:fixed;left:50%;top:10px;transform:translateX(-50%);background:#000;border:3px solid var(--blue-dark);box-shadow:inset 0 0 0 3px var(--border);color:#fff;padding:10px 14px;border-radius:4px;z-index:60}
+  .screen{position:relative}
+  .water{z-index:1}
+  #fishCanvas{z-index:2}
+  .wave{z-index:3}
+  .level{z-index:4}
+</style>
+</head>
+<body>
+  <div class="toast" id="toast">Time for some water!</div>
+  <div class="stage">
+    <div class="cabinet">
+      <div class="frame">
+        <div class="title">
+          <div class="drop" aria-hidden="true"></div>
+          <div class="hhl"><div class="hh">HYDRATION</div><div class="hh">HERO</div></div>
+        </div>
+        <div class="screen" id="screen">
+          <canvas id="fishCanvas"></canvas>
+          <div class="water" id="water"></div>
+          <svg class="wave" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+            <path fill="#ffffff44" d="M0,96L48,106.7C96,117,192,139,288,149.3C384,160,480,160,576,144C672,128,768,96,864,96C960,96,1056,128,1152,133.3C1248,139,1344,117,1392,106.7L1440,96L1440,320L0,320Z"></path>
+          </svg>
+          <div class="level" id="level">0%</div>
+        </div>
+        <div class="stageBar" id="stagePill">STAGE: GUPPY</div>
+        <div class="controls">
+          <button class="pxbtn" data-amount="100">+100ML</button>
+          <button class="pxbtn" data-amount="200">+200ML</button>
+          <button class="pxbtn" data-amount="300">+300ML</button>
+        </div>
+        <div class="meterWrap">
+          <div class="meterLabel"><span id="todayMl">0</span><span>/</span><span id="goalMl">2000</span><span>ML</span></div>
+          <div class="meter"><div id="meterFill"></div></div>
+        </div>
+        <div class="setupRow"><button id="setupBtn">SETUP</button></div>
+        <div class="foot">V8.2 • <span id="dateLabel"></span></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="setupOverlay" role="dialog" aria-modal="true">
+      <div class="panel">
+        <div class="tabs">
+          <button class="tab active" data-tab="stats">STATS</button>
+          <button class="tab" data-tab="mode">MODE</button>
+          <button class="tab" data-tab="goal">GOAL</button>
+          <div style="flex:1"></div>
+          <button class="tab" id="closeSetup">CLOSE</button>
+        </div>
+        <div id="tab_stats"></div>
+        <div id="tab_mode" style="display:none">
+          <div class="row"><label style="min-width:90px">Shift Mode</label>
+            <select id="modeSelect">
+              <option value="day">Day (8am-9pm)</option>
+              <option value="night">Night (9pm-8am)</option>
+              <option value="custom" selected>Custom</option>
+            </select>
+          </div>
+          <div id="customFields">
+            <div class="row"><label style="min-width:90px">Start</label><input id="customStart" type="time" value="20:00"></div>
+            <div class="row"><label style="min-width:90px">End</label><input id="customEnd" type="time" value="07:00"></div>
+            <div class="row"><label style="min-width:90px">Cadence</label><input id="cadenceInput" type="number" min="15" step="15" value="60"> <span style="color:var(--muted)">minutes</span></div>
+          </div>
+          <div class="row"><button class="tab" id="settingsSave">SAVE</button></div>
+        </div>
+        <div id="tab_goal" style="display:none">
+          <div class="row" style="align-items:center;gap:10px">
+            <input id="useCustomGoal" type="checkbox" />
+            <label for="useCustomGoal">Use custom goal</label>
+          </div>
+          <div class="row"><label style="min-width:90px">Daily Goal</label><input id="goalInput" type="number" min="500" step="50" value="2000"> <span style="color:var(--muted)">ml</span></div>
+          <div class="row"><button class="tab" id="goalSave">SAVE</button></div>
+          <div style="color:var(--muted);font-size:12px;margin-top:6px">Default is <strong>2000 ml/day</strong>. Turn on "Use custom goal" to override.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+  const STORAGE_KEY = "hydration_hero_v8_2_pixel_arcade";
+  const state = load() || {
+    date: todayKey(), goalBase: 2000,
+    ml: 0, entries: [],
+    streak: 0, lastGoalHitDate: null, lifetimeGoals: 0,
+    pix: { base: 24, scale: 6 },
+    fish: { x: 120, y: 120, vx:0, vy:0, speed: 50, target: null, lastPick: 0, facing: 1 },
+    settings: { cadenceMin: 60, shiftMode: "custom", customWindow: { start:"20:00", end:"07:00" }, useCustomGoal: false },
+    windows: { day:[8,21], night:[21,8] },
+    goalCelebratedDate: null
+  };
+  if (state.date !== todayKey()) rollover();
+
+  const el = {
+    water: g("water"), level: g("level"), meter: g("meterFill"), today: g("todayMl"), goalEl: g("goalMl"), stagePill: g("stagePill"),
+    dateLabel: g("dateLabel"), toast: g("toast"),
+    overlay: g("setupOverlay"), setupBtn: g("setupBtn"), closeSetup: g("closeSetup"),
+    statsWrap: g("tab_stats"), modeTab: g("tab_mode"), goalTab: g("tab_goal"),
+    modeSelect: g("modeSelect"), customStart: g("customStart"), customEnd: g("customEnd"), cadenceInput: g("cadenceInput"),
+    settingsSave: g("settingsSave"), goalInput: g("goalInput"), goalSave: g("goalSave"), useCustomGoal: g("useCustomGoal")
+  };
+  el.dateLabel.textContent = new Date().toLocaleDateString();
+
+  function g(id){ return document.getElementById(id); }
+  function todayKey(d){ d = d || new Date(); return d.toISOString().slice(0,10); }
+  function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function load(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEY)); }catch(e){ return null; } }
+  function goalToday(){ const base = (state.settings && state.settings.useCustomGoal) ? (state.goalBase||2000) : 2000; return base; }
+
+  function lastDrinkMsAgo(){ const todays = state.entries.filter(e=> e.ts && e.ts.slice(0,10)===todayKey() && e.amount>0); if (!todays.length) return Infinity; const last=todays[todays.length-1]; return Date.now()-new Date(last.ts).getTime(); }
+  function vitality(){ const ms = lastDrinkMsAgo(); const h = isFinite(ms) ? (ms/3600000) : 24; const recency = 1 - Math.min(1, Math.max(0, (h-0.25)/(3-0.25))); const goal = goalToday(); const fill = Math.min(1, (state.ml||0)/Math.max(1,goal)); const v = 0.7*recency + 0.3*fill; return Math.max(0.15, Math.min(1, v)); }
+  const MOODS=["happy","ok","sick","sos"];
+  function mood(){ const v=vitality(); if (v>0.82) return "happy"; if (v>0.58) return "ok"; if (v>0.36) return "sick"; return "sos"; }
+  function rank(){ const metToday = state.ml >= goalToday(); if ((state.streak||0)>=7) return "king"; if (metToday) return "star"; return "normal"; }
+  const STAGES = [
+    { key:"guppy",    name:"Guppy",            minGoals:0,   minStreak:0,   size:1.00 },
+    { key:"clown",    name:"Clownling",        minGoals:3,   minStreak:3,   size:1.10 },
+    { key:"reef",     name:"Reef Runner",      minGoals:7,   minStreak:5,   size:1.25 },
+    { key:"guardian", name:"Lagoon Guardian",  minGoals:14,  minStreak:7,   size:1.40 },
+    { key:"shark",    name:"Hungry-Shark",     minGoals:30,  minStreak:10,  size:1.60 }
+  ];
+  function computedStage(){ const g=state.lifetimeGoals||0, s=state.streak||0; let idx=0; for(let i=0;i<STAGES.length;i++){ const st=STAGES[i]; if (g>=st.minGoals && s>=st.minStreak) idx=i; } return STAGES[idx]; }
+
+  const PAL = { guppy:{base:"#ffb84d",dark:"#ff6b35",light:"#ffe3a1"}, clown:{base:"#ff8a3d",dark:"#cc5f21",light:"#ffd6b6",stripe:"#ffffff"}, reef:{base:"#4fb5ff",dark:"#1f6feb",light:"#a8ddff"}, guardian:{base:"#2dd4bf",dark:"#0ea5a1",light:"#99f6e4"}, shark:{base:"#9ca3af",dark:"#6b7280",light:"#d1d5db"} };
+  function shade(hex, t){ const n=parseInt(hex.slice(1),16); let r=(n>>16)&255,g=(n>>8)&255,b=(n&255); function lerp(a,b,tv){ return a+(b-a)*tv; } r=Math.round(lerp(r,t<0?0:255,Math.abs(t))); g=Math.round(lerp(g,t<0?0:255,Math.abs(t))); b=Math.round(lerp(b,t<0?0:255,Math.abs(t))); return "#"+((1<<24 | (r<<16)|(g<<8)|b).toString(16).slice(1)); }
+  function moodTint(color, m){ if(m==="ok") return shade(color,-0.05); if(m==="sick") return shade(color,-0.15); if(m==="sos") return shade(color,-0.25); return color; }
+  function drawPixel(ctx, x,y, col){ ctx.fillStyle=col; ctx.fillRect(x, y, 1, 1); }
+  function drawEllipsePixels(ctx, cx,cy, rx,ry, col){ for(let y=-ry; y<=ry; y++){ for(let x=-rx; x<=rx; x++){ if((x*x)/(rx*rx)+(y*y)/(ry*ry) <= 1){ drawPixel(ctx, cx+x, cy+y, col); } } } }
+  function drawTail(ctx, tx,ty, swing, col){ const pts=[[tx,ty],[tx-4,ty-3-swing],[tx-4,ty+3+swing]]; ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]); ctx.lineTo(pts[1][0],pts[1][1]); ctx.lineTo(pts[2][0],pts[2][1]); ctx.closePath(); ctx.fill(); }
+  function drawEye(ctx,x,y){ ctx.fillStyle="#fff"; ctx.fillRect(x,y,2,2); ctx.fillStyle="#111"; ctx.fillRect(x+1,y+1,1,1);}
+  function drawMouth(ctx,x,y,m){ ctx.fillStyle=m==="happy"?"#7a3b0d":"#6b4e16"; if(m==="ok"){ ctx.fillRect(x,y,4,1);} else if(m==="happy"){ ctx.fillRect(x,y-1,1,1); ctx.fillRect(x+1,y,1,1); ctx.fillRect(x+2,y,1,1); ctx.fillRect(x+3,y-1,1,1);} else { ctx.fillRect(x,y,1,1); ctx.fillRect(x+1,y-1,1,1); ctx.fillRect(x+2,y-1,1,1); ctx.fillRect(x+3,y,1,1);} }
+  function drawCrown(ctx,x,y){ ctx.fillStyle="#facc15"; ctx.fillRect(x,y-2,5,1); ctx.fillRect(x+1,y-3,1,1); ctx.fillRect(x+2,y-4,1,1); ctx.fillRect(x+3,y-3,1,1); ctx.fillStyle="#eab308"; ctx.fillRect(x,y-1,5,1); }
+  function drawStar(ctx,x,y){ ctx.fillStyle="#fde047"; ctx.fillRect(x+1,y-1,1,1); ctx.fillRect(x, y, 3,1); ctx.fillRect(x+1,y+1,1,1); ctx.fillStyle="#f59e0b"; ctx.fillRect(x+1,y+2,1,1); }
+  function drawStripes(ctx,cx,cy){ ctx.fillStyle="#ffffff"; ctx.fillRect(cx-1,cy-6,2,12); ctx.fillRect(cx+4,cy-5,2,10); }
+
+  function drawFishTiny(t, species, m, r, frame){
+    const base=24; let cx=Math.floor(base*0.55), cy=Math.floor(base*0.55), rx=Math.floor(base*0.35), ry=Math.floor(base*0.28);
+    if(species==="reef"){ rx=Math.floor(base*0.40); ry=Math.floor(base*0.30); cx=Math.floor(base*0.60); }
+    if(species==="guardian"){ rx=Math.floor(base*0.42); ry=Math.floor(base*0.34); cx=Math.floor(base*0.58); }
+    if(species==="shark"){ rx=Math.floor(base*0.46); ry=Math.floor(base*0.28); cx=Math.floor(base*0.62); }
+    const pal=PAL[species]; const baseCol=moodTint(pal.base,m); const darkCol=moodTint(pal.dark,m); const lightCol=moodTint(pal.light||pal.base,m);
+    t.clearRect(0,0,base,base);
+    const swing=(frame%2===0)?-1:1; drawTail(t, Math.floor(base*0.30), cy, swing, darkCol);
+    drawEllipsePixels(t,cx,cy,rx,ry, baseCol);
+    for(let yy=-ry; yy<=0; yy+=2){ for(let xx=-rx; xx<=rx; xx+=2){ const px=cx+xx, py=cy+yy; if((xx*xx)/(rx*rx)+(yy*yy)/(ry*ry)<=1){ if(Math.random()<0.2) drawPixel(t,px,py,lightCol); } } }
+    if(species==="clown"){ drawStripes(t, Math.floor(cx-4), cy); }
+    if(species==="reef"){ t.fillStyle = shade(darkCol,-0.15); t.fillRect(cx-6,cy-ry+2,4,2); }
+    if(species==="guardian"){ t.fillStyle = darkCol; t.fillRect(cx+2,cy-ry-2,2,6); t.fillRect(cx-8,cy+ry-2,2,6); }
+    if(species==="shark"){ t.fillStyle = darkCol; t.fillRect(cx+rx-2,cy-2,3,2); t.fillStyle="#e5e7eb"; t.fillRect(cx-6,cy+ry-2,6,2); }
+    drawEye(t, cx+Math.floor(rx*0.6), cy-Math.floor(ry*0.4));
+    drawMouth(t, cx+Math.floor(rx*0.2), cy+Math.floor(ry*0.6), m);
+    if(r==="star") drawStar(t, cx-4, cy-ry-2); if(r==="king") drawCrown(t, cx, cy-ry-4);
+  }
+
+  const canvas=document.getElementById("fishCanvas"); const ctx=canvas.getContext("2d");
+  function resizeCanvas(){ const r=g("screen").getBoundingClientRect(); const dpr=window.devicePixelRatio||1; canvas.width=Math.floor(r.width*dpr); canvas.height=Math.floor(r.height*dpr); canvas.style.width=r.width+"px"; canvas.style.height=r.height+"px"; ctx.imageSmoothingEnabled=false; }
+  window.addEventListener("resize", function(){ resizeCanvas(); render(); }); resizeCanvas();
+
+  // Particles / overlays
+  let bubbles=[], confetti=[], goalFlashUntil=0, overGoalFlashUntil=0;
+  function spawnBubbles(amount){ const rect=g("screen").getBoundingClientRect(); const count = Math.max(4, Math.round(6 + (amount/100)*8)); const waterPct=parseFloat(el.water.style.height)||0; const waterTop = rect.height - rect.height*(waterPct/100); for(let i=0;i<count;i++){ const x = state.fish.x + rand(-20,20); const y = rand(Math.max(waterTop+8, state.fish.y), rect.height-8); bubbles.push({x,y,vx:rand(-10,10),vy:rand(-40,-20),r:rand(1.5,3.5),ttl:rand(0.6,1.1)}); } }
+  function spawnConfetti(){ const rect=g("screen").getBoundingClientRect(); for(let i=0;i<70;i++){ confetti.push({x:rand(20,rect.width-20), y:rand(10,40), vx:rand(-40,40), vy:rand(30,120), s:rand(2,3.5), ttl:rand(1.2,1.8)}); } }
+  function spawnConfettiLight(n){ const rect=g("screen").getBoundingClientRect(); const count = Math.max(12, n||24); for(let i=0;i<count;i++){ confetti.push({x:rand(20,rect.width-20), y:rand(10,60), vx:rand(-30,30), vy:rand(20,90), s:rand(2,3), ttl:rand(0.8,1.2)}); } }
+  function advanceParticles(dt){ const rect=g("screen").getBoundingClientRect(); bubbles.forEach(b=>{ b.x += b.vx*dt; b.y += b.vy*dt; b.ttl-=dt; }); bubbles = bubbles.filter(b=> b.ttl>0 && b.y>0 && b.x>0 && b.x<rect.width); confetti.forEach(p=>{ p.vy += 80*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.ttl-=dt; }); confetti = confetti.filter(p=> p.ttl>0 && p.y<rect.height+20); }
+  function drawParticles(){ ctx.save(); ctx.globalAlpha=0.85; ctx.fillStyle="#b3e1ff"; bubbles.forEach(b=>{ ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill(); }); const cols=["#ffd12b","#5be7ff","#1c6fe2","#f59e0b","#2dd4bf","#a8ddff"]; ctx.globalAlpha=1; confetti.forEach(p=>{ ctx.fillStyle=cols[(p.s|0)%cols.length]; ctx.fillRect(p.x, p.y, p.s, p.s); }); ctx.restore(); }
+  function drawGoalFlash(){ const rect=g("screen").getBoundingClientRect(); ctx.save(); ctx.font = "bold 18px 'Press Start 2P', monospace"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle="#ffd12b"; ctx.strokeStyle="#000"; ctx.lineWidth=4; ctx.strokeText("GOAL!", rect.width/2, 28); ctx.fillText("GOAL!", rect.width/2, 28); ctx.restore(); }
+  function drawOverGoal(){ const rect=g("screen").getBoundingClientRect(); ctx.save(); ctx.font = "bold 14px 'Press Start 2P', monospace"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle="#5be7ff"; ctx.strokeStyle="#001427"; ctx.lineWidth=3; ctx.strokeText("OVER GOAL!", rect.width/2, 30); ctx.fillText("OVER GOAL!", rect.width/2, 30); ctx.restore(); }
+
+  let _tiny=null; function ensureTinyCanvas(){ if(_tiny) return _tiny; _tiny=document.createElement("canvas"); _tiny.width=24; _tiny.height=24; return _tiny; }
+  function rand(a,b){ return a + Math.random()*(b-a); } function clamp(x,a,b){ return Math.max(a, Math.min(b,x)); }
+
+  // --- AUDIO ---
+  function audioCtx(){ window.__hh_audio = window.__hh_audio || new (window.AudioContext||window.webkitAudioContext)(); return window.__hh_audio; }
+  function ensureAudioUnlocked(){ try{ const ctx=audioCtx(); if (ctx.state==="suspended") ctx.resume(); }catch(e){} }
+  function playGulp(){ try{ const ctx=audioCtx(); const now=ctx.currentTime; const g=ctx.createGain(); g.connect(ctx.destination); g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.18, now+0.02); g.gain.exponentialRampToValueAtTime(0.0001, now+0.35); const o1=ctx.createOscillator(); o1.type='sine'; o1.frequency.setValueAtTime(180, now); o1.connect(g); o1.start(now); o1.stop(now+0.35); }catch(e){} }
+  function playCelebrate(){ try{ const ctx=audioCtx(); const now=ctx.currentTime; const mk=(t)=>{ const o=ctx.createOscillator(); const g=ctx.createGain(); o.type='square'; o.frequency.setValueAtTime(880, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t+0.005); g.gain.exponentialRampToValueAtTime(0.0001, t+0.12); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+0.13); }; mk(now); mk(now+0.15); mk(now+0.3); if ('speechSynthesis' in window){ const u=new SpeechSynthesisUtterance('Yehey!'); u.rate=1.1; window.speechSynthesis.speak(u); } }catch(e){} }
+
+  function toast(msg){ const t=el.toast; t.textContent = msg || "Time for some water!"; t.style.display="block"; setTimeout(()=>{ t.style.display="none"; }, 3500); }
+  function celebrate(){ spawnConfetti(); goalFlashUntil = performance.now() + 1800; playCelebrate(); toast("👏🎉 Goal met — yahoo!"); }
+  function overGoal(){ spawnConfettiLight(24); overGoalFlashUntil = performance.now()+1200; }
+  document.addEventListener("pointerdown", ensureAudioUnlocked, { once: true });
+
+  // Stats (trimmed)
+  function totalForDate(key){ return (state.entries||[]).filter(e=> e.ts && e.ts.slice(0,10)===key).reduce((a,b)=> a+(b.amount||0),0); }
+  function renderStats(){ const sc=el.statsWrap; sc.innerHTML=''; const wrap=document.createElement('div'); wrap.style.display='grid'; wrap.style.gridTemplateColumns='repeat(3,1fr)'; wrap.style.gap='8px'; const card=(title,val)=>{ const n=document.createElement('div'); n.style.padding='10px'; n.style.border='4px solid var(--blue-dark)'; n.style.boxShadow='inset 0 0 0 4px var(--border)'; n.style.borderRadius='4px'; n.style.background='#061021'; const a=document.createElement('div'); a.textContent=title; a.style.fontSize='12px'; a.style.color='var(--muted)'; a.style.fontWeight='900'; const b=document.createElement('div'); b.textContent=val; b.style.fontWeight='900'; b.style.fontSize='18px'; b.style.color='var(--aqua)'; n.appendChild(a); n.appendChild(b); return n; }; wrap.appendChild(card('Today', Math.round(totalForDate(todayKey()))+' ml')); sc.appendChild(wrap); }
+
+  // Reminders
+  function hmToMin(hm){ const [h,m]=hm.split(":" ).map(n=>parseInt(n||'0',10)); return (h*60+m)%1440; }
+  function currentWindowRange(){ const mode=(state.settings && state.settings.shiftMode) || 'day'; if (mode==='custom'){ const s=hmToMin((state.settings.customWindow && state.settings.customWindow.start) || '21:00'); const e=hmToMin((state.settings.customWindow && state.settings.customWindow.end) || '08:00'); return { type:'custom', start:s, end:e }; } const d=(state.windows && state.windows.day) || [8,21]; const n=(state.windows && state.windows.night) || [21,8]; const w=(mode==='night')?n:d; return { type:mode, start:w[0]*60, end:w[1]*60 }; }
+  function withinWindow(now){ now = now || new Date(); const t=now.getHours()*60 + now.getMinutes(); const w=currentWindowRange(); return (w.start <= w.end) ? (t>=w.start && t<=w.end) : (t>=w.start || t<=w.end); }
+  function nextWindowStart(now){ now=now||new Date(); const w=currentWindowRange(); const t=now.getHours()*60+now.getMinutes(); const n=new Date(now); if (w.start < w.end){ if (t>=w.end) n.setDate(n.getDate()+1); const h=Math.floor(w.start/60), mm=w.start%60; n.setHours(h,mm,0,0); return n; } if (withinWindow(now)) return new Date(now.getTime()+((state.settings && state.settings.cadenceMin || 60)*60000)); const h2=Math.floor(w.start/60), m2=w.start%60; n.setHours(h2,m2,0,0); return n; }
+  let timer=0; function scheduleReminders(){ clearTimeout(timer); const cadence=(state.settings && parseInt(state.settings.cadenceMin||60,10))||60; if (cadence<=0) return; function next(){ const now=new Date(); if (!withinWindow(now)){ const n2=nextWindowStart(now); const ms=Math.max(1000, n2-now); timer=setTimeout(()=>{ if (lastDrinkMsAgo()>45*60000){ toast(); playGulp(); } next(); }, ms); return; } timer=setTimeout(()=>{ if (lastDrinkMsAgo()>45*60000){ toast(); playGulp(); } next(); }, cadence*60000); } next(); }
+
+  // Render + swim loop
+  function render(){ const goal=goalToday(); const pct=Math.min(100, Math.round((state.ml/goal)*100)); el.water.style.height=pct+"%"; el.level.textContent=pct+"%"; el.meter.style.width=pct+"%"; g("todayMl").textContent=Math.round(state.ml); el.goalEl.textContent=goal; el.stagePill.textContent = `STAGE: ${computedStage().name.toUpperCase()}`; drawFishOnCanvas(); }
+  function drawFishOnCanvas(){
+    const st=computedStage(); const m=mood(); const rnk=rank(); const base=state.pix.base||24; const scaleBase=state.pix.scale||6; const goal=goalToday(); const fillRatio=Math.min(1,(state.ml||0)/goal);
+    const pixScale=Math.max(4, Math.min(12, Math.round(scaleBase * (0.95 + fillRatio*0.3) * st.size)));
+    const tiny=ensureTinyCanvas(); const t=tiny.getContext("2d"); t.imageSmoothingEnabled=false;
+    const now=performance.now();
+    const tailFrame = Math.floor((now/240)%2);
+    drawFishTiny(t, st.key, m, rnk, tailFrame);
+
+    const dpr=window.devicePixelRatio||1; ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height); ctx.setTransform(dpr,0,0,dpr,0,0);
+    const x=state.fish.x; const y=state.fish.y; const w=base*pixScale; const h=base*pixScale;
+    ctx.save();
+    ctx.globalAlpha=0.15; ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(x, y+10, w*0.3, h*0.12, 0, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1; ctx.translate(x, y); if(state.fish.facing<0){ ctx.scale(-1,1); ctx.translate(-w,0); }
+    ctx.drawImage(tiny, -w/2, -h/2, w, h);
+    if(m==="sos"){ ctx.fillStyle="#ef4444"; ctx.fillRect(-2, -h/2, 2, 8); }
+    ctx.restore();
+
+    drawParticles();
+    if (goalFlashUntil>now) drawGoalFlash();
+    if (overGoalFlashUntil>now) drawOverGoal();
+  }
+
+  let rafId=0,lastTs=0; function swimLoop(ts){ if(!lastTs) lastTs=ts; const dt=Math.min(0.04,(ts-lastTs)/1000); lastTs=ts; const v=vitality();
+    state.fish.speed = 28 + 42*v;
+    const rect=g("screen").getBoundingClientRect(); const waterPct=parseFloat(el.water.style.height)||0; const waterH=rect.height*(waterPct/100); const margin=18; const area={ left:margin, right:rect.width-margin, bottom:rect.height-margin, top:Math.max(margin, rect.height-waterH+margin) };
+    const now=performance.now(); if (!state.fish.target || now-state.fish.lastPick>2200+Math.random()*2200){ state.fish.lastPick=now; state.fish.target={ x:rand(area.left,area.right), y:rand(area.top,area.bottom) }; }
+    const dx=state.fish.target.x-state.fish.x; const dy=state.fish.target.y-state.fish.y; const dist=Math.hypot(dx,dy)||1; const targetSpeed = state.fish.speed*dt; if(!state.fish.vx) state.fish.vx = 0; if(!state.fish.vy) state.fish.vy = 0; const accel = 0.10; state.fish.vx += (dx/dist)*targetSpeed*accel; state.fish.vy += (dy/dist)*targetSpeed*accel; const maxSpeed = targetSpeed*0.9; const currentSpeed = Math.hypot(state.fish.vx, state.fish.vy); if(currentSpeed > maxSpeed){ state.fish.vx = (state.fish.vx/currentSpeed)*maxSpeed; state.fish.vy = (state.fish.vy/currentSpeed)*maxSpeed; } state.fish.vx *= 0.985; state.fish.vy *= 0.985; state.fish.x += state.fish.vx; state.fish.y += state.fish.vy; state.fish.x=clamp(state.fish.x, area.left, area.right); state.fish.y=clamp(state.fish.y, area.top, area.bottom); state.fish.facing=(state.fish.vx>=0)?1:-1; advanceParticles(dt); render(); rafId=requestAnimationFrame(swimLoop); }
+
+  function addWater(amount){ ensureAudioUnlocked(); const amt=Math.max(0, Math.round(Number(amount)||0)); if(!amt) return; state.ml = Math.max(0, state.ml + amt); state.entries.push({ id: Math.random().toString(36).slice(2,9), ts: new Date().toISOString(), amount: amt }); spawnBubbles(amt); const g0=goalToday(); const today=todayKey(); const wasAboveBefore = (state.ml-amt) >= g0; const isAboveAfter = state.ml >= g0; if (isAboveAfter) { if (!wasAboveBefore) { if (state.goalCelebratedDate!==today) { celebrate(); state.goalCelebratedDate=today; } else { overGoal(); playGulp(); } } else { overGoal(); playGulp(); } } else { playGulp(); } save(); render(); }
+  function undo(){ const k=todayKey(); for (let i=state.entries.length-1;i>=0;i--){ const e=state.entries[i]; if (e && e.ts && e.ts.slice(0,10)===k && e.amount>0){ state.entries.splice(i,1); state.ml=Math.max(0, state.ml - e.amount); save(); render(); return; } } }
+  
+  document.querySelectorAll("[data-amount]").forEach(c=> c.addEventListener("click", ()=> addWater(Number(c.getAttribute("data-amount"))), {passive:true}));
+  
+  el.setupBtn.addEventListener("click", ()=>{ switchTab("stats"); el.overlay.style.display="flex"; renderStats(); fillGoal(); fillMode(); });
+  el.closeSetup.addEventListener("click", ()=>{ el.overlay.style.display="none"; });
+  document.querySelectorAll(".tab[data-tab]").forEach(b=> b.addEventListener("click", ()=> switchTab(b.getAttribute("data-tab"))));
+  function switchTab(name){ if (el.overlay && getComputedStyle(el.overlay).display === "none") { el.overlay.style.display = "flex"; }
+    document.querySelectorAll(".tab[data-tab]").forEach(b=> b.classList.toggle("active", b.getAttribute("data-tab")===name));
+    ["stats","mode","goal"].forEach(k=>{ g("tab_"+k).style.display = (k===name)?"block":"none"; }); if(name==="stats") renderStats(); }
+  function toggleCustomFields(){ const show = el.modeSelect.value==="custom"; g("customFields").style.display = show?"block":"none"; }
+  function fillMode(){ el.modeSelect.value = state.settings.shiftMode||"custom"; el.customStart.value = (state.settings.customWindow && state.settings.customWindow.start) || "20:00"; el.customEnd.value = (state.settings.customWindow && state.settings.customWindow.end) || "07:00"; el.cadenceInput.value = parseInt(state.settings.cadenceMin||60,10); toggleCustomFields(); }
+  el.modeSelect.addEventListener("change", toggleCustomFields);
+  function fillGoal(){ el.useCustomGoal.checked = !!(state.settings && state.settings.useCustomGoal); el.goalInput.value = state.goalBase||2000; el.goalInput.disabled = !el.useCustomGoal.checked; }
+  el.useCustomGoal.addEventListener("change", ()=>{ state.settings.useCustomGoal = !!el.useCustomGoal.checked; el.goalInput.disabled = !el.useCustomGoal.checked; save(); render(); });
+  el.goalSave.addEventListener("click", ()=>{ const n=Math.max(500, Math.round(Number(el.goalInput.value)||2000)); state.goalBase=n; state.settings.useCustomGoal = !!el.useCustomGoal.checked; save(); render(); toast("Goal saved"); });
+
+  function init(){ resizeCanvas(); render(); scheduleReminders(); requestAnimationFrame(function(t){ cancelAnimationFrame(rafId); lastTs=t; rafId=requestAnimationFrame(swimLoop); }); }
+  init();
+
+  function rollover(){ const yesterday = state.date; const yGoal = ((state.settings&&state.settings.useCustomGoal)?(state.goalBase||2000):2000); const hitYesterday = state.ml >= yGoal; if (hitYesterday){ state.lifetimeGoals = (state.lifetimeGoals||0)+1; if (state.lastGoalHitDate === yesterday) state.streak = (state.streak||0)+1; else state.streak = 1; state.lastGoalHitDate = yesterday; } else { state.streak = 0; } state.date = todayKey(); state.ml = 0; state.goalCelebratedDate = null; save(); }
+})();
+</script>
+</body>
+</html>
